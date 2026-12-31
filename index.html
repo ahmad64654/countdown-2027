@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Countdown to 2027</title>
+<meta name="claude:search" content="A New Year page for 2027: a large live timer to midnight in Jordan over a calm night photo of the Wadi Rum desert. After a tap it plays lounge jazz and a low fireplace. In the last ten seconds 3D gold numerals count down with recorded music, then 2027 appears with fireworks and confetti. A button previews midnight. New Year's Eve countdown, NYE screen.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:#14040a;color:#fbeee2;font:16px/1.5 Jost,system-ui,sans-serif;overflow:hidden}
+#top{position:relative;height:100%;overflow:hidden;background:#14040a}
+#top>img,#shade,#sky,#gl,#veil{position:absolute;inset:0;width:100%;height:100%}
+#top>img{object-fit:cover;object-position:50% 100%}
+#shade{background:linear-gradient(#0d0306b3,#1a060a66 45%,#14040a00 62%,#0d0306d9)}
+#veil{background:#0d0306;opacity:0;transition:opacity .8s}
+#gl{pointer-events:none;opacity:0;transition:opacity .4s}.show #gl{opacity:1}
+.final #veil{opacity:.72}.done #veil{opacity:.3}
+h1{position:absolute;inset:max(9vh,40px) 16px auto;margin:0;text-align:center;font:400 clamp(34px,5.4vw,68px)/1.05 "DM Serif Display",Didot,Georgia,serif}
+#clock{position:absolute;inset:clamp(56px,13vh,130px) 0 auto;text-align:center}
+#clock p{margin:0;font:400 clamp(26px,3.6vw,44px)/1.1 "DM Serif Display",Didot,Georgia,serif}
+#clock ol{display:flex;justify-content:center;gap:clamp(28px,7.5vw,104px);list-style:none;margin:clamp(14px,3vh,30px) 0;padding:0;font-size:clamp(18px,2.1vw,28px);font-weight:600}
+#clock li{position:relative}#clock.four ol{gap:clamp(20px,4.5vw,64px)}
+#clock li+li::before{content:"";position:absolute;top:6%;bottom:6%;left:calc(clamp(28px,7.5vw,104px)/-2);width:2px;background:#fbeee24d}#clock.four li+li::before{left:calc(clamp(20px,4.5vw,64px)/-2)}#clock li#ch:nth-child(2)::before{display:none}#clock.four li#ch::before{display:block!important}
+#clock b{display:flex;justify-content:center;font:400 min(19vw,210px,32vh)/1 "DM Serif Display",Didot,Georgia,serif}
+#clock.four b{font-size:min(13.5vw,170px,32vh)}
+#clock b{margin-bottom:.1em}#clock i{font-style:normal;width:.58em;text-align:center}#clock li:last-child{color:#ffd3a3}
+#clock small{font-size:17px;color:#f3ddd0}
+.final #clock,.done #clock{visibility:hidden}
+footer{position:absolute;inset:auto 0 0;padding:16px max(16px,3vw);display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between}
+footer p{margin:0;font-size:13px;color:#e8cdbf}a{color:inherit}
+button{font:500 15px Jost,system-ui,sans-serif;min-height:44px;padding:0 18px;margin-right:8px;border-radius:22px;border:1px solid #fbeee255;background:#14040a99;color:#fbeee2;cursor:pointer}
+button:hover{border-color:#fbeee2}:focus-visible{outline:3px solid #f3c79a;outline-offset:2px}
+</style></head><body>
+<main id="top">
+<img src="img/wadi-rum.jpg" alt=""><div id="shade"></div>
+<canvas id="sky" aria-hidden="true"></canvas><div id="veil"></div><canvas id="gl" aria-hidden="true"></canvas>
+<div id="clock" role="timer"><p>2027 begins in</p><ol><li id="cd"><b></b>days</li><li id="ch"><b></b>hours</li><li id="cm"><b></b>minutes</li><li id="cs"><b></b>seconds</li></ol><small>Jordan time, Amman and Zarqa</small></div>
+<h1 id="title" role="status"></h1>
+<footer><div><button id="demo">Preview midnight</button><button id="sound" aria-pressed="true">Tap for sound</button></div>
+<p>Music: “Airport Lounge” and “Volatile Reaction” by Kevin MacLeod (<a href="https://incompetech.com">incompetech.com</a>), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, edited and mixed with other recordings. Fire: <a href="https://commons.wikimedia.org/wiki/File:Campfire_sound_ambience.ogg">Glaneur de sons</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, edited. Photo: <a href="https://www.pexels.com/photo/stunning-nightscape-of-wadi-rum-desert-landscape-40850465/">Wadi Rum, Pexels</a>.</p></footer>
+</main>
+<script src="three.min.js"></script><script src="three-text.js"></script><script src="digits.js"></script>
+<script>{
+const $=i=>document.getElementById(i)
+const load=k=>{try{return localStorage.getItem(k)}catch{return null}},save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
+const calm=matchMedia('(prefers-reduced-motion:reduce)')
+/* Fireworks: every spark's place is worked out from its age */
+const cv=$('sky'),g=cv.getContext('2d'),hues=['#f3c79a','#fbeee2','#ffd9a8','#ffb3a4','#ff5468']
+let W=1,Hh=1,B=[],next=0,rush=0,seen=true,raf=0
+const boom=(x,y,r,t0)=>B.push({x,y,r,t0,c:hues[Math.random()*5|0],c2:hues[Math.random()*5|0],k:Array.from({length:64},(_,i)=>[i*Math.PI/32+Math.random()*.08,i%2?1:.45+Math.random()*.3])})
+const any=t=>boom(W*(.06+Math.random()*.88),Hh*(.1+Math.random()*.42),Math.min(W,Hh)*(.13+Math.random()*.16),t+700)
+function party(){rush=performance.now()+15e3;next=0;calm.matches?still():go()}
+function paint(t){g.clearRect(0,0,W,Hh);g.fillStyle='#fbeee2'
+ g.lineCap='round'
+ for(const b of B){const a=(t-b.t0)/1e3
+  if(a<0){const f=1+a/.7,y=Hh*.8+(b.y-Hh*.8)*(1-(1-f)**2);g.globalAlpha=.8;g.strokeStyle='#fbeee2';g.lineWidth=2;g.beginPath();g.moveTo(b.x,y+22);g.lineTo(b.x,y);g.stroke();continue}
+  g.globalAlpha=Math.max(0,1-(a/2.3)**2)*.85;g.lineWidth=2.2
+  const at=(s,q)=>b.r*s*(1-Math.exp(-3*q)),q0=Math.max(0,a-.28)
+  for(const w of[0,1]){g.strokeStyle=w?b.c:b.c2;g.beginPath()
+   b.k.forEach(([n,s],i)=>{if(i%2!=w)return;const p=at(s,a),o=at(s,q0),cx=Math.cos(n),cy=Math.sin(n),f=b.r*.09;g.moveTo(b.x+cx*o,b.y+cy*o+f*q0*q0);g.lineTo(b.x+cx*p,b.y+cy*p+f*a*a)});g.stroke()}}
+ g.globalAlpha=1}
+function loop(t){raf=0;if(calm.matches||!seen||document.hidden)return
+ if(shown=='2027'&&t>next){any(t);next=t+(t<rush?170:1100+Math.random()*900)}
+ B=B.filter(b=>t-b.t0<2300);paint(t);if(shown=='2027'||B.length)raf=requestAnimationFrame(loop)}
+const go=()=>{if(!raf)raf=requestAnimationFrame(loop)}
+function still(){B=[];if(shown!='2027'){g.clearRect(0,0,W,Hh);return}[[.12,.3,.2],[.86,.24,.24],[.7,.52,.12],[.3,.12,.13]].forEach(([x,y,r])=>boom(x*W,y*Hh,r*Math.min(W,Hh),0));paint(900);B=[]}
+const ro=new ResizeObserver(()=>{const r=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;Hh=cv.clientHeight;cv.width=W*r;cv.height=Hh*r;g.setTransform(r,0,0,r,0,0);calm.matches?still():go()});ro.observe(cv)
+const io=new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen&&!calm.matches){go();D3?.run()}});io.observe(cv)
+document.addEventListener('visibilitychange',()=>{B=[];if(!calm.matches)go()})
+calm.addEventListener('change',()=>calm.matches?still():go())
+/* Sound: one recorded track. Midnight falls exactly 10 seconds in. It can only start after a tap. */
+let ac=null,out=null,track=null,src=null,snd=load('sound')!='off'
+const file=fetch('audio/midnight.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
+const label=()=>{$('sound').textContent=!snd?'Sound off':ac?'Sound on':'Tap for sound';$('sound').setAttribute('aria-pressed',snd)}
+async function wake(){if(ac){ac.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return
+ ac=new A();out=ac.createGain();out.gain.value=snd?1:0;out.connect(ac.destination);ac.resume();label();ambient()
+ const b=await file;if(b)track=await ac.decodeAudioData(b).catch(()=>null)}
+/* Everyday sound: lounge jazz, a low fireplace, and a faint tick as each second changes */
+const get=n=>fetch('audio/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).catch(()=>null)
+let amb=null,tk=null,last=0,calmOn=null
+function ambient(){amb=ac.createGain();amb.gain.value=0;amb.connect(out)
+ const m=new Audio('audio/calm.mp3');m.loop=true;ac.createMediaElementSource(m).connect(amb);m.play().catch(()=>{})
+ get('fire').then(b=>{if(!b)return;const f=ac.createBufferSource();f.buffer=b;f.loop=true;f.loopStart=.2;f.loopEnd=38.2;const v=ac.createGain();v.gain.value=.9;f.connect(v).connect(amb);f.start(0,.2)})
+ get('tick').then(b=>tk=b)}
+function everyday(ms,s){if(!amb)return
+ // Fades away before the last ten seconds, and returns once the midnight music has ended
+ const on=ms>11500||ms<-73e3;if(on!==calmOn){calmOn=on;amb.gain.setTargetAtTime(on?1:0,ac.currentTime,on?1:.35)}
+ if(tk&&s-1>10&&s!=last&&ac.state=='running'){last=s;const n=ac.createBufferSource(),v=ac.createGain();n.buffer=tk;v.gain.value=.16;n.connect(v).connect(out);n.start(ac.currentTime+(ms-(s-1)*1e3)/1e3)}}
+for(const t of['pointerup','keydown'])addEventListener(t,e=>{if(!e.target.closest?.('#sound'))wake()})
+$('sound').onclick=()=>{snd=ac?!snd:true;save('sound',snd?'on':'off');label();wake();if(out)out.gain.setTargetAtTime(snd?1:0,ac.currentTime,.03)}
+const hush=()=>{if(src){src.stop();src=null}}
+// Joins the track at the right point, even if the first tap comes late
+function score(ms){const at=10-ms/1e3;if(at<0||!track||at>track.duration-1){if(at<0)hush();return}
+ if(src||ac.state!='running')return;src=ac.createBufferSource();src.buffer=track;src.connect(out);src.start(0,at)}
+label()
+
+/* The last ten seconds in 3D */
+let D3=null,shown=''
+function build(){
+ const T=window.THREE;if(!T||!window.DIGITS)return null
+ let r;try{r=new T.WebGLRenderer({canvas:$('gl'),alpha:true,antialias:true})}catch{return null}
+ r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.15
+ const sc=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.1,100);cam.position.z=12
+ // Studio of soft light panels for the metal to reflect
+ const room=new T.Scene();room.background=new T.Color('#1a0608')
+ for(const[x,y,z,w,h,c,k]of[[0,9,2,12,5,'#fff1dc',9],[-10,1,3,3,12,'#ffd2a0',7],[10,-1,4,2,12,'#ff8f86',6],[0,-9,3,14,3,'#c9713f',4],[1,3,13,9,5,'#ffe3b0',3.2],[-3,-4,13,8,2,'#ffcf8a',2.2]]){const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);room.add(m)}
+ const pm=new T.PMREMGenerator(r);sc.environment=pm.fromScene(room,.03).texture
+ const gold=new T.MeshStandardMaterial({color:'#ffcf8f',metalness:1,roughness:.17})
+ const font=new T.FontLoader().parse(window.DIGITS),geo={}
+ for(const t of['10','9','8','7','6','5','4','3','2','1','2027']){const g=new T.TextGeometry(t,{font,size:4,height:.9,curveSegments:10,bevelEnabled:true,bevelThickness:.16,bevelSize:.09,bevelSegments:5});g.center();g.computeBoundingBox();geo[t]=g}
+ const world=new T.Group();sc.add(world)
+ const rings=[[4.1,.035],[4.5,.02],[4.9,.012]].map(([R,w],i)=>{const m=new T.Mesh(new T.TorusGeometry(R,w,10,160),gold);m.rotation.x=.5+i*.5;world.add(m);return m})
+ const beads=Array.from({length:10},(_,i)=>{const m=new T.Mesh(new T.SphereGeometry(.15,20,14),gold),a=Math.PI/2-i*Math.PI/5;m.position.set(Math.cos(a)*3.7,Math.sin(a)*3.7,0);world.add(m);return m})
+ const N=420,flakes=new T.InstancedMesh(new T.PlaneGeometry(.13,.2),new T.MeshStandardMaterial({color:'#ffd9ae',metalness:1,roughness:.25,side:T.DoubleSide}),N),fl=Array.from({length:N},()=>({a:Math.random()*6.283,u:2+Math.random()*9,v:3+Math.random()*8,z:(Math.random()-.3)*9,s:Math.random()*6}))
+ flakes.frustumCulled=false;flakes.visible=false;sc.add(flakes)
+ const o=new T.Object3D();let cur=null,old=null,t0=0,burst=0,w=0,h=0,raf3=0,vw=8
+ const fit=t=>t=='2027'?Math.min(1,vw*.86/(geo[t].boundingBox.max.x*2)):1
+ function size(){const c=$('gl'),a=c.clientWidth,b=c.clientHeight;if(a==w&&b==h||!a)return;w=a;h=b;r.setPixelRatio(Math.min(2,devicePixelRatio||1));r.setSize(a,b,false);cam.aspect=a/b;cam.updateProjectionMatrix();vw=2*12*Math.tan(Math.PI/9)*cam.aspect}
+ function frame(now){raf3=0;if(!shown)return;size();const t=(now-t0)/1e3,e=1-Math.pow(1-Math.min(1,t/.55),4),end=shown=='2027',sw=end?1:Math.min(1,vw/10.4)
+  world.scale.setScalar(end?Math.min(1,vw/8):sw)
+  if(cur){const f=fit(shown);cur.position.set(0,0,-26*(1-e));cur.rotation.y=end?Math.sin(now/1500)*.28:(1-e)*-2.6+Math.sin(t*2)*.22;cur.rotation.x=end?Math.sin(now/2100)*.08:(1-e)*.7;cur.scale.setScalar(end?f*(.3+.7*e):sw)}
+  if(old){const q=Math.min(1,t/.4);old.position.z=q*q*13;old.rotation.y+=.05;if(q>=1){sc.remove(old);old=null}}
+  rings.forEach((m,i)=>{m.visible=!end;m.rotation.y=now/1e3*(.5+i*.25)*(i%2?-1:1);m.rotation.z=now/2600})
+  if(burst){const b=(now-burst)/1e3;flakes.visible=b<7;if(b<7){fl.forEach((p,i)=>{const d=1-Math.exp(-1.6*b);o.position.set(Math.cos(p.a)*p.u*d,Math.sin(p.a)*p.v*d-b*b*.32,p.z*d);o.rotation.set(p.s+b*3,p.s+b*4,b);o.updateMatrix();flakes.setMatrixAt(i,o.matrix)});flakes.instanceMatrix.needsUpdate=true}}
+  r.render(sc,cam);if(!document.hidden&&(seen||!end))raf3=requestAnimationFrame(frame)}
+ const run=()=>{if(!raf3&&shown)raf3=requestAnimationFrame(frame)}
+ size();r.compile(sc,cam)
+ return{set(v,party){if(old)sc.remove(old);old=cur;cur=null;t0=performance.now();if(v){cur=new T.Mesh(geo[v],gold);cur.position.z=-26;sc.add(cur)}else if(old){sc.remove(old);old=null}
+  beads.forEach((m,i)=>m.visible=v!='2027'&&i<+v);burst=party?t0:0;flakes.visible=false;run()},run}
+}
+function stage(v){if(v==shown)return;const was=shown;shown=v
+ const is3=D3&&!calm.matches,c=$('top').classList
+ c.toggle('show',!!(is3&&v));c.toggle('final',!!(v&&v!='2027'));c.toggle('done',v=='2027')
+ $('title').textContent=v=='2027'?(is3?'Happy New Year':'Happy New Year 2027'):is3?'':v
+ if(is3)D3.set(v,v=='2027'&&!!was)
+ if(v=='2027'){if(was)party();else calm.matches?still():go()}else{B=[];g.clearRect(0,0,W,Hh)}}
+
+/* Midnight in Jordan (UTC+3 all year), whatever the device's own time zone */
+const JO=Date.UTC(2026,11,31,21)
+const put=(id,n)=>{const e=$(id).firstElementChild,t=String(n).padStart(2,'0')
+ if(e.children.length!=t.length){e.innerHTML=[...t].map(x=>`<i>${x}</i>`).join('');return}
+ // Only the digit that changed settles into place
+ ;[...t].forEach((x,k)=>{const i=e.children[k];if(i.textContent!=x){i.textContent=x;if(!calm.matches)i.animate([{opacity:.25,transform:'translateY(-.07em)'},{opacity:1,transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.7,.2,1)'})}})}
+function clock(s){const d=Math.floor(s/86400);$('cd').hidden=!d;$('clock').classList.toggle('four',d>0);put('cd',d);put('ch',Math.floor(s%86400/3600));put('cm',Math.floor(s%3600/60));put('cs',s%60)}
+let demo=0
+function tick(){const ms=(demo||JO)-Date.now(),s=Math.ceil(ms/1e3)
+ clock(Math.max(0,s));score(ms);everyday(ms,s);stage(ms<=0?'2027':s<=10?String(s):'')
+ $('demo').textContent=demo?'Back':'Preview midnight';$('demo').hidden=!demo&&ms<=0}
+$('demo').onclick=()=>{demo=demo?0:Date.now()+1e4;hush();tick()}
+D3=build();document.addEventListener('visibilitychange',()=>D3?.run())
+tick();setInterval(tick,100)
+}</script></body></html>
