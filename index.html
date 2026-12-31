@@ -43,10 +43,11 @@ button:hover{border-color:#fbeee2}:focus-visible{outline:3px solid #f3c79a;outli
 const $=i=>document.getElementById(i)
 const load=k=>{try{return localStorage.getItem(k)}catch{return null}},save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
 const calm=matchMedia('(prefers-reduced-motion:reduce)')
+const tv=window.TV
 /* Fireworks: every spark's place is worked out from its age */
 const cv=$('sky'),g=cv.getContext('2d'),hues=['#f3c79a','#fbeee2','#ffd9a8','#ffb3a4','#ff5468']
 let W=1,Hh=1,B=[],next=0,rush=0,seen=true,raf=0
-const boom=(x,y,r,t0)=>B.push({x,y,r,t0,c:hues[Math.random()*5|0],c2:hues[Math.random()*5|0],k:Array.from({length:64},(_,i)=>[i*Math.PI/32+Math.random()*.08,i%2?1:.45+Math.random()*.3])})
+const boom=(x,y,r,t0)=>B.push({x,y,r,t0,c:hues[Math.random()*5|0],c2:hues[Math.random()*5|0],k:Array.from({length:tv?36:56},(_,i,n=tv?36:56)=>[i*2*Math.PI/n+Math.random()*.08,i%2?1:.45+Math.random()*.3])})
 const any=t=>boom(W*(.06+Math.random()*.88),Hh*(.1+Math.random()*.42),Math.min(W,Hh)*(.13+Math.random()*.16),t+700)
 function party(){rush=performance.now()+15e3;next=0;calm.matches?still():go()}
 function paint(t){g.clearRect(0,0,W,Hh);g.fillStyle='#fbeee2'
@@ -59,19 +60,21 @@ function paint(t){g.clearRect(0,0,W,Hh);g.fillStyle='#fbeee2'
    b.k.forEach(([n,s],i)=>{if(i%2!=w)return;const p=at(s,a),o=at(s,q0),cx=Math.cos(n),cy=Math.sin(n),f=b.r*.09;g.moveTo(b.x+cx*o,b.y+cy*o+f*q0*q0);g.lineTo(b.x+cx*p,b.y+cy*p+f*a*a)});g.stroke()}}
  g.globalAlpha=1}
 function loop(t){raf=0;if(calm.matches||!seen||document.hidden)return
- if(shown=='2027'&&t>next){any(t);next=t+(t<rush?170:1100+Math.random()*900)}
+ if(shown=='2027'&&t>next){any(t);next=t+(t<rush?(tv?520:260):1300+Math.random()*900)}
  B=B.filter(b=>t-b.t0<2300);paint(t);if(shown=='2027'||B.length)raf=requestAnimationFrame(loop)}
 const go=()=>{if(!raf)raf=requestAnimationFrame(loop)}
 function still(){B=[];if(shown!='2027'){g.clearRect(0,0,W,Hh);return}[[.12,.3,.2],[.86,.24,.24],[.7,.52,.12],[.3,.12,.13]].forEach(([x,y,r])=>boom(x*W,y*Hh,r*Math.min(W,Hh),0));paint(900);B=[]}
-const ro=new ResizeObserver(()=>{const r=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;Hh=cv.clientHeight;cv.width=W*r;cv.height=Hh*r;g.setTransform(r,0,0,r,0,0);calm.matches?still():go()});ro.observe(cv)
+const ro=new ResizeObserver(()=>{const r=tv?.5/Math.max(.5,innerWidth/1920):Math.min(1.5,devicePixelRatio||1);W=cv.clientWidth;Hh=cv.clientHeight;cv.width=W*r;cv.height=Hh*r;g.setTransform(r,0,0,r,0,0);calm.matches?still():go()});ro.observe(cv)
 const io=new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen&&!calm.matches){go();D3?.run()}});io.observe(cv)
 document.addEventListener('visibilitychange',()=>{B=[];if(!calm.matches)go()})
 calm.addEventListener('change',()=>calm.matches?still():go())
 /* Sound: one recorded track. Midnight falls exactly 10 seconds in. It can only start after a tap. */
 let ac=null,out=null,track=null,src=null,snd=load('sound')!='off'
-const file=fetch('audio/midnight.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
-const label=()=>{$('sound').textContent=!snd?'Sound off':ac?'Sound on':'Tap for sound';$('sound').setAttribute('aria-pressed',snd)}
-async function wake(){if(ac){ac.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return
+// The TV app plays the same recordings itself
+let tvOn=false
+const file=tv?null:fetch('audio/midnight.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)
+const label=()=>{$('sound').textContent=!snd?'Sound off':ac||tv?'Sound on':'Tap for sound';$('sound').setAttribute('aria-pressed',snd)}
+async function wake(){if(tv)return;if(ac){ac.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return
  ac=new A();out=ac.createGain();out.gain.value=snd?1:0;out.connect(ac.destination);ac.resume();label();ambient()
  const b=await file;if(b)track=await ac.decodeAudioData(b).catch(()=>null)}
 /* Everyday sound: lounge jazz, a low fireplace, and a faint tick as each second changes */
@@ -81,17 +84,20 @@ function ambient(){amb=ac.createGain();amb.gain.value=0;amb.connect(out)
  const m=new Audio('audio/calm.mp3');m.loop=true;ac.createMediaElementSource(m).connect(amb);m.play().catch(()=>{})
  get('fire').then(b=>{if(!b)return;const f=ac.createBufferSource();f.buffer=b;f.loop=true;f.loopStart=.2;f.loopEnd=38.2;const v=ac.createGain();v.gain.value=.9;f.connect(v).connect(amb);f.start(0,.2)})
  get('tick').then(b=>tk=b)}
-function everyday(ms,s){if(!amb)return
+function everyday(ms,s){if(tv){const on=ms>11500||ms<-73e3;if(on!==calmOn){calmOn=on;tv.calm(on)}
+  if(s-1>10&&s!=last){last=s;setTimeout(()=>tv.tick(),Math.max(0,ms-(s-1)*1e3))}return}
+ if(!amb)return
  // Fades away before the last ten seconds, and returns once the midnight music has ended
  const on=ms>11500||ms<-73e3;if(on!==calmOn){calmOn=on;amb.gain.setTargetAtTime(on?1:0,ac.currentTime,on?1:.35)}
  if(tk&&s-1>10&&s!=last&&ac.state=='running'){last=s;const n=ac.createBufferSource(),v=ac.createGain();n.buffer=tk;v.gain.value=.16;n.connect(v).connect(out);n.start(ac.currentTime+(ms-(s-1)*1e3)/1e3)}}
 for(const t of['pointerup','keydown'])addEventListener(t,e=>{if(!e.target.closest?.('#sound'))wake()})
-$('sound').onclick=()=>{snd=ac?!snd:true;save('sound',snd?'on':'off');label();wake();if(out)out.gain.setTargetAtTime(snd?1:0,ac.currentTime,.03)}
-const hush=()=>{if(src){src.stop();src=null}}
+$('sound').onclick=()=>{snd=ac||tv?!snd:true;if(tv)tv.mute(!snd);save('sound',snd?'on':'off');label();wake();if(out)out.gain.setTargetAtTime(snd?1:0,ac.currentTime,.03)}
+const hush=()=>{if(tvOn){tvOn=false;tv.stop()}if(src){src.stop();src=null}}
 // Joins the track at the right point, even if the first tap comes late
-function score(ms){const at=10-ms/1e3;if(at<0||!track||at>track.duration-1){if(at<0)hush();return}
+function score(ms){const at=10-ms/1e3;if(tv){if(at<0)hush();else if(!tvOn&&at<80){tvOn=true;tv.midnight(Math.round(at*1e3))}return}
+ if(at<0||!track||at>track.duration-1){if(at<0)hush();return}
  if(src||ac.state!='running')return;src=ac.createBufferSource();src.buffer=track;src.connect(out);src.start(0,at)}
-label()
+label();if(tv&&!snd)tv.mute(true)
 
 /* The last ten seconds in 3D */
 let D3=null,shown=''
@@ -103,19 +109,26 @@ function build(){
  // Studio of soft light panels for the metal to reflect
  const room=new T.Scene();room.background=new T.Color('#1a0608')
  for(const[x,y,z,w,h,c,k]of[[0,9,2,12,5,'#fff1dc',9],[-10,1,3,3,12,'#ffd2a0',7],[10,-1,4,2,12,'#ff8f86',6],[0,-9,3,14,3,'#c9713f',4],[1,3,13,9,5,'#ffe3b0',3.2],[-3,-4,13,8,2,'#ffcf8a',2.2]]){const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);room.add(m)}
- const pm=new T.PMREMGenerator(r);sc.environment=pm.fromScene(room,.03).texture
- const gold=new T.MeshStandardMaterial({color:'#ffcf8f',metalness:1,roughness:.17})
+ const pm=new T.PMREMGenerator(r),env=pm.fromScene(room,.03).texture
+ // Bake the lit gold onto a ball once, then reuse that picture: far cheaper than lighting every pixel
+ const bake=(color,rough)=>{const c=document.createElement('canvas');c.width=c.height=256;const s=new T.Scene(),o=new T.OrthographicCamera(-1,1,1,-1,.1,10);o.position.z=5;s.environment=env
+  s.add(new T.Mesh(new T.SphereGeometry(1,48,32),new T.MeshStandardMaterial({color,metalness:1,roughness:rough})));r.setPixelRatio(1);r.setSize(256,256,false);r.render(s,o);c.getContext('2d').drawImage(r.domElement,0,0,256,256);const x=new T.CanvasTexture(c);x.encoding=T.sRGBEncoding;return x}
+ const gold=new T.MeshMatcapMaterial({matcap:bake('#ffcf8f',.17)}),foil=new T.MeshMatcapMaterial({matcap:bake('#ffd9ae',.3),side:T.DoubleSide})
+ r.toneMapping=T.NoToneMapping
  const font=new T.FontLoader().parse(window.DIGITS),geo={}
- for(const t of['10','9','8','7','6','5','4','3','2','1','2027']){const g=new T.TextGeometry(t,{font,size:4,height:.9,curveSegments:10,bevelEnabled:true,bevelThickness:.16,bevelSize:.09,bevelSegments:5});g.center();g.computeBoundingBox();geo[t]=g}
+ for(const t of['10','9','8','7','6','5','4','3','2','1','2027']){const g=new T.TextGeometry(t,{font,size:4,height:.9,curveSegments:tv?5:8,bevelEnabled:true,bevelThickness:.16,bevelSize:.09,bevelSegments:tv?2:3});g.center();g.computeBoundingBox();geo[t]=g}
  const world=new T.Group();sc.add(world)
- const rings=[[4.1,.035],[4.5,.02],[4.9,.012]].map(([R,w],i)=>{const m=new T.Mesh(new T.TorusGeometry(R,w,10,160),gold);m.rotation.x=.5+i*.5;world.add(m);return m})
- const beads=Array.from({length:10},(_,i)=>{const m=new T.Mesh(new T.SphereGeometry(.15,20,14),gold),a=Math.PI/2-i*Math.PI/5;m.position.set(Math.cos(a)*3.7,Math.sin(a)*3.7,0);world.add(m);return m})
- const N=420,flakes=new T.InstancedMesh(new T.PlaneGeometry(.13,.2),new T.MeshStandardMaterial({color:'#ffd9ae',metalness:1,roughness:.25,side:T.DoubleSide}),N),fl=Array.from({length:N},()=>({a:Math.random()*6.283,u:2+Math.random()*9,v:3+Math.random()*8,z:(Math.random()-.3)*9,s:Math.random()*6}))
+ const rings=[[4.1,.035],[4.5,.02],[4.9,.012]].map(([R,w],i)=>{const m=new T.Mesh(new T.TorusGeometry(R,w,6,96),gold);m.rotation.x=.5+i*.5;world.add(m);return m})
+ const beads=Array.from({length:10},(_,i)=>{const m=new T.Mesh(new T.SphereGeometry(.15,14,10),gold),a=Math.PI/2-i*Math.PI/5;m.position.set(Math.cos(a)*3.7,Math.sin(a)*3.7,0);world.add(m);return m})
+ const N=tv?140:260,flakes=new T.InstancedMesh(new T.PlaneGeometry(.13,.2),foil,N),fl=Array.from({length:N},()=>({a:Math.random()*6.283,u:2+Math.random()*9,v:3+Math.random()*8,z:(Math.random()-.3)*9,s:Math.random()*6}))
  flakes.frustumCulled=false;flakes.visible=false;sc.add(flakes)
- const o=new T.Object3D();let cur=null,old=null,t0=0,burst=0,w=0,h=0,raf3=0,vw=8
+ const o=new T.Object3D();let cur=null,old=null,t0=0,burst=0,w=0,h=0,raf3=0,vw=8,q3=1,seenT=0,slow=0,count3=0
  const fit=t=>t=='2027'?Math.min(1,vw*.86/(geo[t].boundingBox.max.x*2)):1
- function size(){const c=$('gl'),a=c.clientWidth,b=c.clientHeight;if(a==w&&b==h||!a)return;w=a;h=b;r.setPixelRatio(Math.min(2,devicePixelRatio||1));r.setSize(a,b,false);cam.aspect=a/b;cam.updateProjectionMatrix();vw=2*12*Math.tan(Math.PI/9)*cam.aspect}
- function frame(now){raf3=0;if(!shown)return;size();const t=(now-t0)/1e3,e=1-Math.pow(1-Math.min(1,t/.55),4),end=shown=='2027',sw=end?1:Math.min(1,vw/10.4)
+ function size(){const c=$('gl'),a=c.clientWidth,b=c.clientHeight;if(a==w&&b==h||!a)return;w=a;h=b;r.setPixelRatio(q3*Math.min(1.75,devicePixelRatio||1,Math.sqrt((tv?52e4:16e5)/(a*b))));r.setSize(a,b,false);cam.aspect=a/b;cam.updateProjectionMatrix();vw=2*12*Math.tan(Math.PI/9)*cam.aspect}
+ function frame(now){raf3=0;if(!shown)return;
+  // Drop the resolution a step whenever the device cannot keep up
+  const dt=now-seenT;seenT=now;if(dt<400){slow+=dt;if(++count3==24){if(slow/24>25&&q3>.5){q3*=.8;w=0}slow=count3=0}}
+  size();const t=(now-t0)/1e3,e=1-Math.pow(1-Math.min(1,t/.55),4),end=shown=='2027',sw=end?1:Math.min(1,vw/10.4)
   world.scale.setScalar(end?Math.min(1,vw/8):sw)
   if(cur){const f=fit(shown);cur.position.set(0,0,-26*(1-e));cur.rotation.y=end?Math.sin(now/1500)*.28:(1-e)*-2.6+Math.sin(t*2)*.22;cur.rotation.x=end?Math.sin(now/2100)*.08:(1-e)*.7;cur.scale.setScalar(end?f*(.3+.7*e):sw)}
   if(old){const q=Math.min(1,t/.4);old.position.z=q*q*13;old.rotation.y+=.05;if(q>=1){sc.remove(old);old=null}}
@@ -123,7 +136,8 @@ function build(){
   if(burst){const b=(now-burst)/1e3;flakes.visible=b<7;if(b<7){fl.forEach((p,i)=>{const d=1-Math.exp(-1.6*b);o.position.set(Math.cos(p.a)*p.u*d,Math.sin(p.a)*p.v*d-b*b*.32,p.z*d);o.rotation.set(p.s+b*3,p.s+b*4,b);o.updateMatrix();flakes.setMatrixAt(i,o.matrix)});flakes.instanceMatrix.needsUpdate=true}}
   r.render(sc,cam);if(!document.hidden&&(seen||!end))raf3=requestAnimationFrame(frame)}
  const run=()=>{if(!raf3&&shown)raf3=requestAnimationFrame(frame)}
- size();r.compile(sc,cam)
+ // Draw everything once now, so nothing stutters when it first appears
+ size();const warm=Object.values(geo).map(g=>new T.Mesh(g,gold));sc.add(...warm);flakes.visible=true;r.render(sc,cam);sc.remove(...warm);flakes.visible=false;r.clear()
  return{set(v,party){if(old)sc.remove(old);old=cur;cur=null;t0=performance.now();if(v){cur=new T.Mesh(geo[v],gold);cur.position.z=-26;sc.add(cur)}else if(old){sc.remove(old);old=null}
   beads.forEach((m,i)=>m.visible=v!='2027'&&i<+v);burst=party?t0:0;flakes.visible=false;run()},run}
 }
@@ -143,7 +157,7 @@ const put=(id,n)=>{const e=$(id).firstElementChild,t=String(n).padStart(2,'0')
 function clock(s){const d=Math.floor(s/86400);$('cd').hidden=!d;$('clock').classList.toggle('four',d>0);put('cd',d);put('ch',Math.floor(s%86400/3600));put('cm',Math.floor(s%3600/60));put('cs',s%60)}
 let demo=0
 function tick(){const ms=(demo||JO)-Date.now(),s=Math.ceil(ms/1e3)
- clock(Math.max(0,s));score(ms);everyday(ms,s);stage(ms<=0?'2027':s<=10?String(s):'')
+ if(s>10)clock(s);score(ms);everyday(ms,s);stage(ms<=0?'2027':s<=10?String(s):'')
  $('demo').textContent=demo?'Back':'Preview midnight';$('demo').hidden=!demo&&ms<=0}
 $('demo').onclick=()=>{demo=demo?0:Date.now()+1e4;hush();tick()}
 D3=build();document.addEventListener('visibilitychange',()=>D3?.run())
